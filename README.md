@@ -126,3 +126,13 @@ Los proveedores persona natural (RUC 10/15/17) se seudonimizan con HMAC-SHA256 e
 capa de consumo; la clave está en `.env` (nunca en el repositorio). Los PDF de órdenes
 contienen nombres, DNI, correos y teléfonos: permanecen solo en la zona cruda y no se
 extraen. No subir `datalake/` ni `.env` a ningún repositorio.
+
+### Verificación
+
+```bash
+.venv/bin/python -m tests.prueba_reglas_calidad   # 18 registros defectuosos: cada regla debe atraparlo (3.9)
+.venv/bin/python -m scripts.figura_arquitectura    # Figura 2.1
+```
+
+La reproducción desde un clon limpio (sección 3.9) siguió exactamente los pasos de las secciones 3 y 4 de
+este README; su registro está en `docs/evidencias/reproduccion_clon_limpio.log`.

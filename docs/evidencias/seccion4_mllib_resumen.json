@@ -1,0 +1,11 @@
+{
+  "spark_version": "3.5.8",
+  "spark_master": "local[*]",
+  "ordenes_entrenamiento": 447556,
+  "ordenes_prueba": 63705,
+  "segundos_entrenamiento": 22.0,
+  "umbral_residuo_log10": 1.9204,
+  "veces_monto_esperado_en_umbral": 83.3,
+  "mpt_2026_ordenes": 212,
+  "mpt_2026_alertas": 0
+}
