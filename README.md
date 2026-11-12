@@ -60,6 +60,20 @@ python3 -c "import secrets; print(secrets.token_hex(32))"
 .venv/bin/python -m scripts.escalabilidad --factores 1 10 100        # 3.7
 ```
 
+### Sección 4 y línea base (análisis y modelo)
+
+Leen solo la capa de consumo (`datalake/consumo/`) y escriben sus evidencias en
+`docs/evidencias/seccion4_*.csv|json` y `docs/evidencias/linea_base_indicadores.csv`.
+
+```bash
+.venv/bin/python -m analisis.eda              # 4.1: recalcula cada cifra del texto (seccion4_cifras_informe.csv)
+.venv/bin/python -m analisis.modelo_base      # 4.2: puntaje z robusto por familia, evaluación y alertas MPT
+.venv/bin/python -m analisis.linea_base       # 1.4: indicadores de la situación actual de la MPT
+.venv/bin/python -m analisis.precio_nacional  # 4.3: muestra nacional de PDF (≈ 10 min, descarga 500 PDF)
+.venv/bin/python -m analisis.revision_modelo  # 4.3: precio vs. cantidad, reglas simples, sobrecostos inyectados
+.venv/bin/python -m analisis.figuras_revision # figura 4.8
+```
+
 Orden de las etapas (`scripts/run_pipeline.py`):
 
 | # | Etapa | Módulo | Salida |
@@ -89,6 +103,8 @@ src/
   ingesta/  limpieza/  calidad/  pdf/  integracion/  seguridad/  consumo/  common/
 scripts/
   run_pipeline.py  benchmark_optimizacion.py  escalabilidad.py  check_env.py
+analisis/
+  eda.py  modelo_base.py  linea_base.py  precio_nacional.py  revision_modelo.py  figuras_revision.py
 docs/
   columnas_para_hugo.md   diccionario de las tablas para la sección 4
   inspeccion_fuente1.md   hallazgos de la inspección de los datos reales

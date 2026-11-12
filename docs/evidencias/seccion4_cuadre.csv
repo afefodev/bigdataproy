@@ -1,0 +1,9 @@
+medida,cifra_seccion3,cifra_obtenida,coincide
+Órdenes de todas las entidades,511782,511782,True
+Órdenes de la MPT,1231,1231,True
+Acuerdos marco distintos,30,30,True
+Órdenes por compra ordinaria,475630,475630,True
+Órdenes por gran compra,36152,36152,True
+Ítems de órdenes MPT (PDF),5361,5361,True
+Órdenes resueltas o nulas (todas),340,340,True
+Órdenes resueltas o nulas de la MPT,0,0,True

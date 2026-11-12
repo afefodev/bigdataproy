@@ -20,3 +20,6 @@ pytesseract==0.3.13
 setuptools==75.6.0
 # Gráficos del informe (scripts/figuras_informe.py)
 matplotlib==3.9.2
+# Sección 4: métricas del modelo (PR-AUC)
+scikit-learn==1.5.2
+duckdb==1.1.3

@@ -1,0 +1,44 @@
+cifra,valor_informe,valor_calculado,coincide
+Monto mínimo,0.05,0.05,True
+Monto máximo,44580302.67,44580302.67,True
+Monto mediano,2690.4,2690.4,True
+Monto medio,16644.84,16644.84,True
+% aceptada,80.9,80.93,True
+% pagada,19.0,19.0,True
+Familias,58.0,58.0,True
+Familias con < 100 órdenes,19.0,19.0,True
+Órdenes en familias chicas,414.0,414.0,True
+Mediana mínima COMPRA ORDINARIA,1083.0,1083.16,True
+Mediana máxima COMPRA ORDINARIA,15458.0,15458.0,True
+Mediana mínima GRAN COMPRA,2999.0,2999.05,True
+Mediana máxima GRAN COMPRA,125630.0,125629.74,True
+Mediana mensual país,9297.0,9297.0,True
+Enero promedio 2022-2025,829.0,828.5,True
+Marzo promedio 2022-2025,12804.0,12804.0,True
+Enero 2026,459.0,459.0,True
+Órdenes país 2022,137373.0,137373.0,True
+Órdenes país 2025,91110.0,91110.0,True
+Órdenes MPT 2023,126.0,126.0,True
+Órdenes MPT 2025,376.0,376.0,True
+Órdenes MPT 2026,212.0,212.0,True
+Mediana mensual MPT,23.0,23.0,True
+Meses MPT sin órdenes,8.0,8.0,True
+Gasto total MPT,17636889.1,17636889.1,True
+Acuerdos marco usados por la MPT,15.0,15.0,True
+% del 1.er catálogo,29.6,29.63,True
+% de los 3 primeros,66.4,66.35,True
+% de los 5 primeros,86.2,86.2,True
+Órdenes de impresoras,393.0,393.0,True
+% monto impresoras,14.5,14.46,True
+% gran compra MPT,3.4,3.41,True
+Catálogos CO con ≥10 órdenes MPT,8.0,8.0,True
+Catálogos con mediana MPT mayor,7.0,7.0,True
+Veces mínima,1.52,1.52,True
+Veces máxima,3.18,3.18,True
+Códigos únicos ambiguos,22.0,22.0,True
+Ítems en códigos ambiguos,296.0,296.0,True
+Productos (ficha completa),1820.0,1820.0,True
+Productos en una sola orden,1101.0,1101.0,True
+Productos en ≥3 órdenes,442.0,442.0,True
+Mediana razón máx/mín,1.28,1.28,True
+Productos con máx ≥ 2× mín,57.0,57.0,True
