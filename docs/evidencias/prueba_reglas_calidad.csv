@@ -1,0 +1,19 @@
+prueba,regla_esperada,destino,reglas_disparadas,resultado
+T00,ninguna,válido,ninguna,OK
+T01,R01_registro_bien_formado,cuarentena,R01_registro_bien_formado,OK
+T02,R02_orden_presente,cuarentena,R02_orden_presente,OK
+T03,R03_orden_unica,cuarentena,R03_orden_unica,OK
+T04,R04_ruc_entidad_valido,cuarentena,R04_ruc_entidad_valido,OK
+T05,R05_ruc_proveedor_valido,cuarentena,R05_ruc_proveedor_valido,OK
+T06,R06_fecha_formalizacion_valida,cuarentena,R06_fecha_formalizacion_valida,OK
+T07,R07_montos_numericos,cuarentena,R07_montos_numericos|R09_total_cuadra,OK
+T08,R08_total_positivo,cuarentena,R08_total_positivo,OK
+T09,R09_total_cuadra,cuarentena,R09_total_cuadra,OK
+T10,R10_tipo_procedimiento_dominio,cuarentena,R10_tipo_procedimiento_dominio,OK
+T11,R11_acuerdo_marco_presente,cuarentena,R11_acuerdo_marco_presente,OK
+T12,A01_estado_dominio,válido con alerta,A01_estado_dominio,OK
+T13,A02_tasa_igv_coherente,válido con alerta,A02_tasa_igv_coherente,OK
+T14,A03_total_minimo,válido con alerta,A02_tasa_igv_coherente|A03_total_minimo,OK
+T15,A04_ultimo_estado_posterior,válido con alerta,A04_ultimo_estado_posterior,OK
+T16,A05_estado_antes_del_corte,válido con alerta,A05_estado_antes_del_corte,OK
+T17,A06_mes_coincide_archivo,válido con alerta,A06_mes_coincide_archivo,OK
