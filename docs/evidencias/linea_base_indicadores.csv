@@ -1,0 +1,12 @@
+indicador,valor,tabla_consumo
+Órdenes por Acuerdo Marco (ene-2022 a sep-2026),"1,231",ordenes_mpt
+"Monto comprado (ene-2022 a sep-2026), S/","17,636,889.10",ordenes_mpt
+"Órdenes en 2025 / monto 2025, S/","376 / 5,374,136.11",ordenes_mpt
+Órdenes por mes (mediana de 57 meses) / meses sin compras,23 / 8,ordenes_mpt
+Participación de los 5 catálogos con más gasto,86.2 %,ordenes_mpt
+Órdenes con monto sobre la mediana nacional de su familia,70.3 %,modelo base
+Ítems con historial propio para comparar precio (≥3 compras previas),"2,328 de 5,361 (43.4 %)",items_orden_mpt
+Ítems pagados por encima de la mediana previa del mismo producto,817 (35.1 % de los comparables),items_orden_mpt
+"Diferencia pagada sobre la mediana previa (con IGV), S/","69,817.38",items_orden_mpt
+Ítems con precio ≥ 2 veces la mediana previa,12 en 8 órdenes,items_orden_mpt
+Órdenes resueltas o nulas de la MPT,0,ordenes_mpt

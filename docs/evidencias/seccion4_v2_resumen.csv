@@ -1,0 +1,5 @@
+clasificacion,ordenes,monto
+1. Alerta de precio unitario,8,52191.869999999995
+2. Monto atípico sin precio que lo explique (revisar),1,72064.96
+3. Monto alto explicado por cantidad (informativo),2,294505.11
+4. Sin alerta,1220,17218127.16

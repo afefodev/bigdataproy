@@ -1,0 +1,7 @@
+factor_sobrecosto,"R1 Monto fijo (≥ S/ 2,508,253)",R2 Monto ≥ 10 × mediana de la familia,"R3 Monto > percentil 99,9 de la familia","M1 Puntaje z robusto ≥ 3,5 (modelo base)","M2 Puntaje z robusto, ventana 24 meses","M3 Puntaje z robusto, umbral con el presupuesto de R3"
+1.5,0.0,11.3,0.5,0.0,0.0,0.4
+2.0,0.0,14.8,1.6,0.2,0.4,1.0
+3.0,0.2,21.6,3.7,1.2,1.4,1.9
+5.0,0.4,32.1,8.0,2.7,3.0,4.5
+10.0,0.8,52.5,15.0,7.3,8.1,10.8
+20.0,1.2,74.9,27.8,14.9,15.8,20.8
