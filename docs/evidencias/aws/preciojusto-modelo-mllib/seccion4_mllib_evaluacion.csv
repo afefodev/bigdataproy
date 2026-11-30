@@ -1,0 +1,3 @@
+conjunto,ordenes,gbt_rmse,mediana_familia_rmse,gbt_mae,mediana_familia_mae,gbt_r2,mediana_familia_r2
+Entrenamiento (2022-2025),447556,0.6144,0.6273,0.4793,0.4853,0.2543,0.2226
+Prueba (2026),63705,0.6196,0.6218,0.4773,0.4756,0.1631,0.1571

@@ -1,0 +1,3 @@
+conjunto,ordenes,puntuadas,cobertura_pct,alertas,tasa_alerta_pct
+Entrenamiento (2022-2025),448009,447556,99.9,193,0.043
+Prueba (2026),63773,63705,99.89,46,0.072

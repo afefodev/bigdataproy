@@ -1,0 +1,8 @@
+{
+ "job": "preciojusto-modelo-mllib",
+ "corrida": "jr_9ab82cae8ffdd398515c014d253be1bcb915b229619bf77382d706ab67a930fa",
+ "modulo": "analisis.modelo_mllib",
+ "segundos_totales": 157.4,
+ "fin_utc": "2026-11-30T04:14:26+00:00",
+ "resultado": null
+}

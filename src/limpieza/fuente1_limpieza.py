@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import csv
 import gzip
+import io
 import json
 import time
 from pathlib import Path
@@ -35,7 +36,7 @@ from pyspark.sql.types import StringType, StructField, StructType
 
 from src.calidad.motor_reglas import aplicar_reglas, cargar_reglas, completitud, resumen_reglas, sello_tiempo
 from src.common.io_utils import get_logger, read_csv_dicts, write_csv_atomic
-from src.common.spark_io import borrar_ruta, write_parquet_atomic, write_text_atomic
+from src.common.spark_io import borrar_ruta, existe, leer_bytes, write_parquet_atomic, write_text_atomic
 from src.config import REPO_ROOT, load_config, zone_path
 from src.spark_session import get_spark
 
@@ -79,29 +80,39 @@ RUC_PERSONA_NATURAL = ["10", "15", "17"]
 
 
 # ----------------------------------------------------------------- lectura
-def verificar_cabeceras(manifest: list[dict], raw_root: Path) -> None:
+def leer_manifiesto(spark: SparkSession, raw_root: str) -> list[dict]:
+    """Manifiesto de la ingesta, leído con la API FileSystem (local, HDFS o S3)."""
+    ruta = f"{raw_root}/_manifiesto.csv"
+    if not existe(spark, ruta):
+        return []
+    return list(csv.DictReader(io.StringIO(leer_bytes(spark, ruta).decode("utf-8"))))
+
+
+def verificar_cabeceras(spark: SparkSession, manifest: list[dict], raw_root: str) -> None:
     """Contrato de esquema: la cabecera de CADA archivo debe ser la esperada."""
     esperada = [c for c, _ in COLUMNAS]
     for m in manifest:
         p = ruta_archivo(raw_root, m)
-        opener = gzip.open if p.suffix == ".gz" else open
-        with opener(p, "rt", encoding=m["codificacion"]) as f:
-            cab = [c.strip() for c in f.readline().rstrip("\r\n").split(";")]
+        inicio = leer_bytes(spark, p, max_bytes=1 << 16)
+        if p.endswith(".gz"):
+            inicio = gzip.GzipFile(fileobj=io.BytesIO(leer_bytes(spark, p))).read(1 << 16)
+        primera = inicio.split(b"\n", 1)[0].decode(m["codificacion"])
+        cab = [c.strip() for c in primera.rstrip("\r\n").split(";")]
         if cab != esperada:
-            raise ValueError(f"Cabecera inesperada en {p.name}: {cab}")
+            raise ValueError(f"Cabecera inesperada en {p.rsplit('/', 1)[-1]}: {cab}")
 
 
-def ruta_archivo(raw_root: Path, m: dict) -> Path:
-    return raw_root / f"anio={m['anio']}" / f"mes={m['mes']}" / m["nombre_archivo"]
+def ruta_archivo(raw_root: str | Path, m: dict) -> str:
+    return f"{str(raw_root).rstrip('/')}/anio={m['anio']}/mes={m['mes']}/{m['nombre_archivo']}"
 
 
-def leer_crudo(spark: SparkSession, raw_root: Path, manifest: list[dict]) -> DataFrame:
+def leer_crudo(spark: SparkSession, raw_root: str, manifest: list[dict]) -> DataFrame:
     """Lee todos los CSV como texto, un grupo por codificación, y los une."""
     schema = StructType([StructField(n, StringType()) for _, n in COLUMNAS]
                         + [StructField("_corrupt_record", StringType())])
     por_cod: dict[str, list[str]] = {}
     for m in manifest:
-        por_cod.setdefault(m["codificacion"], []).append(str(ruta_archivo(raw_root, m)))
+        por_cod.setdefault(m["codificacion"], []).append(ruta_archivo(raw_root, m))
     partes = []
     for cod, rutas in por_cod.items():
         partes.append(
@@ -254,13 +265,14 @@ def verificar_esquema_versionado(df: DataFrame, crear_si_falta: bool) -> None:
 
 
 # ---------------------------------------------------------------- principal
-def ejecutar(spark: SparkSession, cfg: dict, raw_root: Path, processed_out: str, cuarentena_out: str,
+def ejecutar(spark: SparkSession, cfg: dict, raw_root: str | Path, processed_out: str, cuarentena_out: str,
              reportes_dir: Path | None, log) -> dict:
     t0 = time.perf_counter()
-    manifest = read_csv_dicts(raw_root / "_manifiesto.csv")
+    raw_root = str(raw_root)  # str: vale para disco local, hdfs:// y s3://
+    manifest = leer_manifiesto(spark, raw_root)
     if not manifest:
         raise FileNotFoundError(f"No hay manifiesto en {raw_root}: ejecutar primero la ingesta")
-    verificar_cabeceras(manifest, raw_root)
+    verificar_cabeceras(spark, manifest, raw_root)
     log.info("Cabeceras verificadas en %d archivos (contrato de 19 columnas OK)", len(manifest))
 
     crudo = leer_crudo(spark, raw_root, manifest)
@@ -335,7 +347,7 @@ def main() -> dict:
     try:
         return ejecutar(
             spark, cfg,
-            raw_root=Path(zone_path(cfg, "raw", FUENTE)),
+            raw_root=zone_path(cfg, "raw", FUENTE),
             processed_out=zone_path(cfg, "processed", FUENTE, SCHEMA_VERSION),
             cuarentena_out=zone_path(cfg, "cuarentena", FUENTE),
             reportes_dir=REPO_ROOT / "docs" / "evidencias",

@@ -1,0 +1,20 @@
+{
+ "job": "preciojusto-consumo",
+ "corrida": "jr_10d87d34f7a2dc4a1fbc999ef7cfad84acf2effa0cfee1eeb8bad87fdd879454",
+ "modulo": "src.consumo.construir_consumo",
+ "segundos_totales": 108.1,
+ "fin_utc": "2026-11-30T04:07:16+00:00",
+ "resultado": {
+  "ordenes_nacional": 511782,
+  "ordenes_mpt": 1231,
+  "registros_persona_natural": 77735,
+  "ruc_pn_distintos": 865,
+  "seudonimos_distintos": 865,
+  "colisiones": 0,
+  "pn_en_claro": 0,
+  "items_orden_mpt": 5361,
+  "ordenes_mpt_integradas": 1231,
+  "resoluciones_mpt_resumen": 5,
+  "segundos": 98.89
+ }
+}

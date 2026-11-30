@@ -1,0 +1,38 @@
+{
+ "modo": "analitica",
+ "corrida": "corrida-20261130T033824Z",
+ "ok": true,
+ "segundos_totales": 101.1,
+ "etapas": [
+  {
+   "modulo": "analisis.modelo_base",
+   "estado": "OK",
+   "segundos": 13.6
+  },
+  {
+   "modulo": "analisis.linea_base",
+   "estado": "OK",
+   "segundos": 12.2
+  },
+  {
+   "modulo": "analisis.revision_modelo",
+   "estado": "OK",
+   "segundos": 20.7
+  },
+  {
+   "modulo": "analisis.figuras_revision",
+   "estado": "OK",
+   "segundos": 2.0
+  },
+  {
+   "modulo": "analisis.eda",
+   "estado": "OK",
+   "segundos": 3.5
+  },
+  {
+   "modulo": "tablero.generar",
+   "estado": "OK",
+   "segundos": 0
+  }
+ ]
+}

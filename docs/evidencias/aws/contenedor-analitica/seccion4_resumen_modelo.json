@@ -1,0 +1,16 @@
+{
+  "familias_total": 58,
+  "familias_con_referencia_2022_2025": 38,
+  "ordenes_familias_excluidas_2022_2025": 453,
+  "tasa_alerta_train_pct": 0.043,
+  "tasa_alerta_test_pct": 0.072,
+  "estabilidad_test_sobre_train": 1.67,
+  "pr_auc_estado_adverso_2026": 0.0019,
+  "prevalencia_estado_adverso_2026": 0.0022,
+  "adversas_sobre_umbral_2026": 0,
+  "mpt_ordenes": 1231,
+  "mpt_puntuadas": 1226,
+  "mpt_alertas": 2,
+  "mpt_monto_alertado": 294505.11,
+  "mpt_pct_sobre_mediana": 70.3
+}

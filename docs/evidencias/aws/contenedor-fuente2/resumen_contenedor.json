@@ -1,0 +1,43 @@
+{
+ "modo": "fuente2",
+ "corrida": "corrida-20261130T033824Z",
+ "ok": true,
+ "segundos_totales": 1224.9,
+ "etapas": [
+  {
+   "modulo": "src.ingesta.fuente2_resoluciones",
+   "estado": "OK",
+   "segundos": 147.5
+  },
+  {
+   "modulo": "src.ingesta.fuente2_ordenes_pdf",
+   "estado": "OK",
+   "segundos": 1.8
+  },
+  {
+   "modulo": "src.pdf.extraer_ordenes",
+   "estado": "OK",
+   "segundos": 611.2
+  },
+  {
+   "modulo": "src.pdf.extraer_resoluciones",
+   "estado": "OK",
+   "segundos": 16.1
+  },
+  {
+   "modulo": "src.pdf.verificar_digitalizadas",
+   "estado": "OK",
+   "segundos": 168.5
+  },
+  {
+   "modulo": "src.integracion.integrar_fuentes",
+   "estado": "OK",
+   "segundos": 25.4
+  },
+  {
+   "modulo": "analisis.precio_nacional",
+   "estado": "OK",
+   "segundos": 194.4
+  }
+ ]
+}

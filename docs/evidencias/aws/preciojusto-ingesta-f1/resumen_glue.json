@@ -1,0 +1,16 @@
+{
+ "job": "preciojusto-ingesta-f1",
+ "corrida": "jr_af8dff755c02d92eaccff3c13e5681c8bdebb394862cf116b9889c1213e00cd8",
+ "modulo": "src.ingesta.fuente1_ordenes",
+ "segundos_totales": 9.3,
+ "fin_utc": "2026-11-30T03:39:14+00:00",
+ "resultado": {
+  "archivos": 57,
+  "nuevos": 0,
+  "omitidos": 57,
+  "filas": 511782,
+  "bytes": 261687822,
+  "MB": 261.69,
+  "MiB": 249.56
+ }
+}

@@ -1,0 +1,8 @@
+indicador,informe,athena,coincide,mb_escaneados,ms_motor,costo_usd
+ordenes_total,511782.0,511782.0,True,2.709,1032,4.8e-05
+ordenes_mpt,1231.0,1231.0,True,2.709,1032,4.8e-05
+monto_mpt,17636889.1,17636889.1,True,2.709,1032,4.8e-05
+acuerdos_marco,30.0,30.0,True,2.709,1032,4.8e-05
+ordenes_mpt_2025,376.0,376.0,True,2.709,1032,4.8e-05
+estado_adverso_total,340.0,340.0,True,2.709,1032,4.8e-05
+ordenes_mpt_2025_con_poda,376.0,376.0,True,0.001,886,4.8e-05

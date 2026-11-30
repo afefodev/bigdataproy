@@ -1,0 +1,15 @@
+# AWS CodeBuild: construye la imagen del contenedor del pipeline en la nube y la sube a ECR.
+version: 0.2
+phases:
+  pre_build:
+    commands:
+      - REGISTRO=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $REGISTRO
+  build:
+    commands:
+      - docker build -f aws/Dockerfile.pipeline -t $REGISTRO/preciojusto-pipeline:latest .
+      - docker run --rm --entrypoint python $REGISTRO/preciojusto-pipeline:latest -c "import pyspark, pdfplumber, pytesseract; print('imports ok')"
+      - docker run --rm --entrypoint tesseract $REGISTRO/preciojusto-pipeline:latest --list-langs
+  post_build:
+    commands:
+      - docker push $REGISTRO/preciojusto-pipeline:latest

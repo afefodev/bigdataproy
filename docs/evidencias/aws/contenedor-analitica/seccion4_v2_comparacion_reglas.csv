@@ -1,0 +1,7 @@
+metodo,tasa_2022_2025_pct,tasa_2026_pct,estabilidad,alertas_2026,coincidencia_con_M1_pct,familias_con_alerta_2026,detecta_x5_pct,detecta_x10_pct
+"R1 Monto fijo (≥ S/ 2,508,253)",0.043,0.024,0.55,15,3.4,3,0.3,0.5
+R2 Monto ≥ 10 × mediana de la familia,6.912,7.31,1.06,4657,1.0,28,32.8,51.6
+"R3 Monto > percentil 99,9 de la familia",0.105,0.137,1.31,87,35.7,12,7.4,15.3
+"M1 Puntaje z robusto ≥ 3,5 (modelo base)",0.043,0.072,1.67,46,100.0,5,3.2,7.0
+"M2 Puntaje z robusto, ventana 24 meses",0.048,0.075,1.56,48,80.8,5,3.5,7.9
+"M3 Puntaje z robusto, umbral con el presupuesto de R3",0.105,0.152,1.46,97,47.4,8,4.6,10.8

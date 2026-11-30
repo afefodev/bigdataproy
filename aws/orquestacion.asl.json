@@ -1,0 +1,107 @@
+{
+  "Comment": "PrecioJusto: pipeline mensual completo en la nube. Cada etapa arranca solo si la anterior terminó bien.",
+  "StartAt": "1 Ingesta Fuente 1 (Glue)",
+  "States": {
+    "1 Ingesta Fuente 1 (Glue)": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {"JobName": "preciojusto-ingesta-f1"},
+      "ResultPath": null,
+      "Next": "2 Limpieza y calidad (Glue)"
+    },
+    "2 Limpieza y calidad (Glue)": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {"JobName": "preciojusto-limpieza-f1"},
+      "ResultPath": null,
+      "Next": "3 Fuente 2: PDF, OCR e integracion (Fargate)"
+    },
+    "3 Fuente 2: PDF, OCR e integracion (Fargate)": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "LaunchType": "FARGATE",
+        "Cluster": "__CLUSTER__",
+        "TaskDefinition": "preciojusto-pipeline",
+        "NetworkConfiguration": {"AwsvpcConfiguration": {"Subnets": __SUBNETS__, "AssignPublicIp": "ENABLED"}},
+        "Overrides": {"ContainerOverrides": [{"Name": "pipeline", "Command": ["fuente2"],
+          "Environment": [{"Name": "CORRIDA", "Value.$": "$$.Execution.Name"}]}]}
+      },
+      "ResultPath": null,
+      "Next": "4 Capa de consumo (Glue)"
+    },
+    "4 Capa de consumo (Glue)": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {"JobName": "preciojusto-consumo"},
+      "ResultPath": null,
+      "Next": "5 Analitica y tablero (Fargate)"
+    },
+    "5 Analitica y tablero (Fargate)": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "LaunchType": "FARGATE",
+        "Cluster": "__CLUSTER__",
+        "TaskDefinition": "preciojusto-pipeline",
+        "NetworkConfiguration": {"AwsvpcConfiguration": {"Subnets": __SUBNETS__, "AssignPublicIp": "ENABLED"}},
+        "Overrides": {"ContainerOverrides": [{"Name": "pipeline", "Command": ["analitica"],
+          "Environment": [{"Name": "CORRIDA", "Value.$": "$$.Execution.Name"}]}]}
+      },
+      "ResultPath": null,
+      "Next": "6 Catalogo y modelo MLlib"
+    },
+    "6 Catalogo y modelo MLlib": {
+      "Type": "Parallel",
+      "ResultPath": null,
+      "End": true,
+      "Branches": [
+        {
+          "StartAt": "Modelo Spark MLlib (Glue)",
+          "States": {
+            "Modelo Spark MLlib (Glue)": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {"JobName": "preciojusto-modelo-mllib"},
+              "ResultPath": null,
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "Crawler de consumo",
+          "States": {
+            "Crawler de consumo": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::aws-sdk:glue:startCrawler",
+              "Parameters": {"Name": "preciojusto-consumo"},
+              "ResultPath": null,
+              "Next": "Esperar crawler"
+            },
+            "Esperar crawler": {"Type": "Wait", "Seconds": 30, "Next": "Estado del crawler"},
+            "Estado del crawler": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::aws-sdk:glue:getCrawler",
+              "Parameters": {"Name": "preciojusto-consumo"},
+              "ResultSelector": {"estado.$": "$.Crawler.State", "ultimo.$": "$.Crawler.LastCrawl.Status"},
+              "ResultPath": "$.crawler",
+              "Next": "Crawler terminado?"
+            },
+            "Crawler terminado?": {
+              "Type": "Choice",
+              "Choices": [
+                {"And": [{"Variable": "$.crawler.estado", "StringEquals": "READY"},
+                         {"Variable": "$.crawler.ultimo", "StringEquals": "SUCCEEDED"}], "Next": "Catalogo listo"},
+                {"And": [{"Variable": "$.crawler.estado", "StringEquals": "READY"},
+                         {"Not": {"Variable": "$.crawler.ultimo", "StringEquals": "SUCCEEDED"}}], "Next": "Crawler fallo"}
+              ],
+              "Default": "Esperar crawler"
+            },
+            "Catalogo listo": {"Type": "Succeed"},
+            "Crawler fallo": {"Type": "Fail", "Error": "CrawlerFallo", "Cause": "El crawler de consumo no terminó bien"}
+          }
+        }
+      ]
+    }
+  }
+}

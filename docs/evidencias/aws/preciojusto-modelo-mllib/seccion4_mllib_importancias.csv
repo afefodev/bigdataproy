@@ -1,0 +1,7 @@
+variable,importancia
+familia,0.695
+día del mes,0.1255
+mes,0.0969
+día de la semana,0.0517
+tipo de proveedor,0.0227
+IGV cero,0.0082

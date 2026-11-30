@@ -1,7 +1,7 @@
 """Creación única de la SparkSession a partir de la configuración.
 
 POR QUÉ centralizarla: el mismo código debe correr en modo local (laptop) y
-sobre YARN (clúster del curso); solo cambia `spark.master` en el YAML.
+sobre YARN (clúster del curso) o en AWS Glue; solo cambia `spark.master` en el YAML.
 """
 from __future__ import annotations
 
@@ -20,10 +20,15 @@ def get_spark(cfg: dict | None = None, app_suffix: str = "") -> SparkSession:
     # .venv); si no, toman el python3 del sistema y Spark aborta por versión.
     os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
     os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
+    builder = SparkSession.builder.appName(sc["app_name"] + (f"-{app_suffix}" if app_suffix else ""))
+    # En AWS Glue el clúster ya trae su master y su memoria: el YAML de la nube
+    # los deja vacíos y se usa la sesión que entrega el servicio.
+    if sc.get("master"):
+        builder = builder.master(sc["master"])
+    if sc.get("driver_memory"):
+        builder = builder.config("spark.driver.memory", sc["driver_memory"])
     spark = (
-        SparkSession.builder.master(sc["master"])
-        .appName(sc["app_name"] + (f"-{app_suffix}" if app_suffix else ""))
-        .config("spark.driver.memory", sc["driver_memory"])
+        builder
         # 200 particiones de shuffle (valor por defecto) generan cientos de
         # archivos diminutos para un volumen de ~165 MB; se ajusta en el YAML.
         .config("spark.sql.shuffle.partitions", sc["shuffle_partitions"])

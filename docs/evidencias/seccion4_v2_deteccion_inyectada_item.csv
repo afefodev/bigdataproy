@@ -1,0 +1,7 @@
+factor_sobrecosto_item,detecta_puntaje_monto_pct,detecta_regla_precio_pct,detecta_combinado_pct
+1.5,0.4,2.9,3.3
+2.0,0.5,27.7,28.2
+3.0,0.6,44.9,45.1
+5.0,1.0,45.6,46.0
+10.0,1.9,45.6,46.4
+20.0,5.0,45.6,47.5
