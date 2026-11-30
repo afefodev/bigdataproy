@@ -1,14 +1,14 @@
 """Evidencias de la corrida en AWS (sección 3.9 del informe).
 
-  AWS_PROFILE=bigdata .venv/bin/python -m aws.validar_produccion [--corrida wr_...]
+  AWS_PROFILE=bigdata .venv/bin/python -m aws.validar_produccion [--ejecucion ARN]
 
-1. Estado, duración y costo estimado de cada paso de la última corrida del flujo
-   de trabajo de Glue            -> docs/evidencias/aws_corrida_glue.csv
+1. Estado, duración y costo estimado de cada etapa de la última ejecución correcta
+   de la máquina de estados (Step Functions)  -> docs/evidencias/aws_corrida_pipeline.csv
 2. Indicadores del informe recalculados con Athena sobre la zona de consumo en S3,
    con los bytes escaneados      -> docs/evidencias/aws_athena_indicadores.csv
-3. Cifras de Glue frente a las de la corrida local (mismo código, mismos datos)
+3. Cifras de la nube frente a las de la corrida local (mismo código, mismos datos)
                                   -> docs/evidencias/aws_comparacion_local_vs_glue.csv
-Además descarga las evidencias que escribió cada job a docs/evidencias/aws/.
+Además descarga las evidencias que escribió cada etapa a docs/evidencias/aws/.
 
 Usa la CLI de AWS (sin dependencias nuevas). Solo lee: no crea ni borra recursos.
 """
@@ -23,7 +23,8 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 EVID = RAIZ / "docs" / "evidencias"
-FLUJO = "preciojusto-mensual"
+MAQUINA = "preciojusto-pipeline"
+PRECIO_FARGATE_HORA = 2 * 0.04048 + 12 * 0.004445 + 20 * 0.000111   # 2 vCPU, 12 GB, 40 GB de disco
 PRECIO_DPU_HORA = 0.44          # Glue, us-east-1, precio de lista (nov-2026)
 PRECIO_ATHENA_TB = 5.0          # Athena, US$ por TB escaneado (mínimo 10 MB por consulta)
 ATHENA_MIN_BYTES = 10 * 1024 ** 2
@@ -47,47 +48,78 @@ def cuenta_y_bucket() -> tuple[str, str]:
     return cuenta, f"preciojusto-datalake-{cuenta}"
 
 
-# ------------------------------------------------------------------ 1. Glue
-def corrida_glue(id_corrida: str | None) -> tuple[list[dict], dict[str, str]]:
-    if not id_corrida:
-        corridas = aws("glue", "get-workflow-runs", "--name", FLUJO, "--max-results", "10")["Runs"]
-        completas = [r for r in corridas if r["Status"] == "COMPLETED" and r["Statistics"]["FailedActions"] == 0
-                     and r["Statistics"]["SucceededActions"] == r["Statistics"]["TotalActions"]]
-        if not completas:
-            raise SystemExit("No hay una corrida completa y sin fallas del flujo")
-        id_corrida = max(completas, key=lambda r: r["StartedOn"])["WorkflowRunId"]
-    run = aws("glue", "get-workflow-run", "--name", FLUJO, "--run-id", id_corrida, "--include-graph")["Run"]
-    filas, ids_job = [], {}
-    for nodo in run["Graph"]["Nodes"]:
-        if nodo["Type"] == "JOB":
-            for jr in nodo.get("JobDetails", {}).get("JobRuns", []):
-                dpu = jr.get("NumberOfWorkers", 2) * 1.0          # G.1X = 1 DPU por worker
-                seg = jr.get("ExecutionTime", 0)
-                ids_job[nodo["Name"]] = jr["Id"]
-                filas.append({"paso": nodo["Name"], "tipo": "job Spark (Glue 5.0, 2 x G.1X)",
-                              "estado": jr["JobRunState"], "inicio_utc": jr["StartedOn"][:19],
-                              "segundos": seg, "dpu": dpu,
-                              # Glue cobra por segundo con mínimo de 1 minuto.
-                              "costo_estimado_usd": round(dpu * max(seg, 60) / 3600 * PRECIO_DPU_HORA, 4)})
-        elif nodo["Type"] == "CRAWLER":
-            for c in nodo.get("CrawlerDetails", {}).get("Crawls", []):
-                # list-crawls trae la duración y las DPU-hora que AWS factura.
-                crawl = next((k for k in aws("glue", "list-crawls", "--crawler-name", nodo["Name"])["Crawls"]
-                              if k.get("CrawlId") == c.get("LogGroup", "") or
-                              k["StartTime"][:16] == c.get("StartedOn", "")[:16]), {})
-                seg = round(_epoch(crawl["EndTime"]) - _epoch(crawl["StartTime"])) if crawl.get("EndTime") else ""
-                dpu_h = crawl.get("DPUHour")
-                filas.append({"paso": f"{nodo['Name']} (crawler)", "tipo": "crawler (Glue Data Catalog)",
-                              "estado": c["State"], "inicio_utc": c.get("StartedOn", "")[:19], "segundos": seg,
-                              "dpu": f"{dpu_h} DPU-hora" if dpu_h is not None else "",
-                              "costo_estimado_usd": round(dpu_h * PRECIO_DPU_HORA, 4) if dpu_h is not None else ""})
+# ------------------------------------------------------- 1. Step Functions
+def historial(arn: str) -> list[dict]:
+    eventos, token = [], None
+    while True:
+        args = ["stepfunctions", "get-execution-history", "--execution-arn", arn, "--max-results", "1000"]
+        if token:
+            args += ["--next-token", token]
+        r = aws(*args)
+        eventos += r["events"]
+        token = r.get("nextToken")
+        if not token:
+            return eventos
+
+
+def corrida_pipeline(arn: str | None) -> tuple[list[dict], dict[str, str], str]:
+    cuenta = aws("sts", "get-caller-identity")["Account"]
+    maquina = f"arn:aws:states:us-east-1:{cuenta}:stateMachine:{MAQUINA}"
+    if not arn:
+        ok = aws("stepfunctions", "list-executions", "--state-machine-arn", maquina, "--status-filter", "SUCCEEDED",
+                 "--max-results", "5")["executions"]
+        if not ok:
+            raise SystemExit("No hay una ejecución correcta de la máquina de estados")
+        arn = max(ok, key=lambda e: e["startDate"])["executionArn"]
+    ej = aws("stepfunctions", "describe-execution", "--execution-arn", arn)
+    eventos = historial(arn)
+    entrada, filas, ids_job = {}, [], {}
+    por_id = {e["id"]: e for e in eventos}
+    for e in eventos:
+        if e["type"].endswith("StateEntered"):
+            entrada[e["stateEnteredEventDetails"]["name"]] = e["timestamp"]
+        elif e["type"] == "TaskSucceeded":
+            # El estado al que pertenece la tarea es el último que entró antes del evento.
+            nombre = _estado_de(e, por_id)
+            if not nombre.startswith(("1 ", "2 ", "3 ", "4 ", "5 ", "Modelo")):
+                continue
+            salida = json.loads(e["taskSucceededEventDetails"]["output"])
+            seg = round(_epoch(e["timestamp"]) - _epoch(entrada[nombre]))
+            if "JobRunId" in salida or "JobName" in salida:
+                job, jr = salida.get("JobName"), salida.get("Id") or salida.get("JobRunId")
+                run = aws("glue", "get-job-run", "--job-name", job, "--run-id", jr)["JobRun"]
+                ids_job[job] = jr
+                t = run.get("ExecutionTime", seg)
+                filas.append({"etapa": nombre, "servicio": "AWS Glue 5.0 (2 x G.1X)", "estado": run["JobRunState"],
+                              "inicio_utc": entrada[nombre][:19], "segundos": t,
+                              "costo_estimado_usd": round(2 * max(t, 60) / 3600 * PRECIO_DPU_HORA, 4)})
+            else:
+                filas.append({"etapa": nombre, "servicio": "ECS Fargate (2 vCPU, 12 GB)", "estado": "SUCCEEDED",
+                              "inicio_utc": entrada[nombre][:19], "segundos": seg,
+                              "costo_estimado_usd": round(max(seg, 60) / 3600 * PRECIO_FARGATE_HORA, 4)})
+    crawls = aws("glue", "list-crawls", "--crawler-name", "preciojusto-consumo")["Crawls"]
+    inicio_ej = _epoch(ej["startDate"])
+    c = next((k for k in sorted(crawls, key=lambda k: k["StartTime"]) if _epoch(k["StartTime"]) >= inicio_ej), None)
+    if c:
+        filas.append({"etapa": "6 Crawler de consumo (Glue Data Catalog)", "servicio": "Glue crawler",
+                      "estado": c["State"], "inicio_utc": c["StartTime"][:19],
+                      "segundos": round(_epoch(c["EndTime"]) - _epoch(c["StartTime"])),
+                      "costo_estimado_usd": round(c.get("DPUHour", 0) * PRECIO_DPU_HORA, 4)})
     filas.sort(key=lambda f: f["inicio_utc"])
-    filas.append({"paso": "TOTAL", "tipo": f"flujo {FLUJO}, corrida {id_corrida}", "estado": run["Status"],
-                  "inicio_utc": run["StartedOn"][:19],
-                  "segundos": round(_epoch(run["CompletedOn"]) - _epoch(run["StartedOn"])),
-                  "dpu": "", "costo_estimado_usd": round(sum(f["costo_estimado_usd"] for f in filas
-                                                             if isinstance(f["costo_estimado_usd"], float)), 4)})
-    return filas, ids_job
+    filas.append({"etapa": "TOTAL (Step Functions)", "servicio": arn.rsplit(":", 1)[-1], "estado": ej["status"],
+                  "inicio_utc": ej["startDate"][:19],
+                  "segundos": round(_epoch(ej["stopDate"]) - inicio_ej),
+                  "costo_estimado_usd": round(sum(f["costo_estimado_usd"] for f in filas), 4)})
+    return filas, ids_job, arn.rsplit(":", 1)[-1]
+
+
+def _estado_de(evento: dict, por_id: dict) -> str:
+    e = evento
+    while e:
+        if e["type"].endswith("StateEntered"):
+            return e["stateEnteredEventDetails"]["name"]
+        e = por_id.get(e.get("previousEventId"))
+    return ""
 
 
 def _epoch(marca: str) -> float:
@@ -159,6 +191,16 @@ def descargar_evidencias(bucket: str, ids_job: dict[str, str]) -> dict[str, Path
     return rutas
 
 
+def descargar_contenedor(bucket: str, ejecucion: str) -> dict[str, Path]:
+    rutas = {}
+    for modo in ("fuente2", "analitica"):
+        destino = EVID / "aws" / f"contenedor-{modo}"
+        subprocess.run(["aws", "s3", "sync", f"s3://{bucket}/evidencias/contenedor-{modo}/{ejecucion}/", str(destino),
+                        "--only-show-errors", "--delete"], check=True)
+        rutas[modo] = destino
+    return rutas
+
+
 def comparar(rutas: dict[str, Path]) -> list[dict]:
     def j(p: Path) -> dict:
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
@@ -198,6 +240,19 @@ def comparar(rutas: dict[str, Path]) -> list[dict]:
          comparable=False)
     fila("modelo MLlib", "segundos_entrenamiento", ml_l.get("segundos_entrenamiento"),
          ml_g.get("segundos_entrenamiento"), comparable=False)
+    v2_l, v2_g = j(EVID / "seccion4_v2_resumen.json"), j(rutas.get("analitica", EVID / "x") / "seccion4_v2_resumen.json")
+    for k in ("items_mpt", "items_con_ref_mpt", "items_alerta_precio", "ordenes_alerta_precio", "muestra_etiquetado"):
+        fila("modelo revisado (Fargate)", k, v2_l.get(k), v2_g.get(k))
+    mb_l, mb_g = j(EVID / "seccion4_resumen_modelo.json"), j(rutas.get("analitica", EVID / "x") / "seccion4_resumen_modelo.json")
+    for k in sorted(set(mb_l) & set(mb_g)):
+        if isinstance(mb_l[k], (int, float, str)) and not str(k).startswith(("segundos", "fecha")):
+            fila("modelo base (Fargate)", k, mb_l[k], mb_g[k])
+    lb_p = rutas.get("analitica", EVID / "x") / "linea_base_indicadores.csv"
+    if lb_p.exists():
+        lb_l = {r["indicador"]: r["valor"] for r in csv.DictReader(open(EVID / "linea_base_indicadores.csv", encoding="utf-8"))}
+        lb_g = {r["indicador"]: r["valor"] for r in csv.DictReader(open(lb_p, encoding="utf-8"))}
+        iguales = sum(lb_l.get(k) == v for k, v in lb_g.items())
+        fila("línea base (Fargate)", "indicadores iguales", len(lb_l), iguales)
     ev_l = list(csv.DictReader(open(EVID / "seccion4_mllib_evaluacion.csv", encoding="utf-8")))
     ev_p = rutas["preciojusto-modelo-mllib"] / "seccion4_mllib_evaluacion.csv"
     ev_g = list(csv.DictReader(open(ev_p, encoding="utf-8"))) if ev_p.exists() else []
@@ -209,13 +264,15 @@ def comparar(rutas: dict[str, Path]) -> list[dict]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--corrida", help="id de la corrida del flujo (por defecto, la última completa)")
+    ap.add_argument("--ejecucion", help="ARN de la ejecución de Step Functions (por defecto, la última correcta)")
     a = ap.parse_args()
     _, bucket = cuenta_y_bucket()
-    filas, ids_job = corrida_glue(a.corrida)
-    escribir("aws_corrida_glue.csv", filas)
+    filas, ids_job, ejecucion = corrida_pipeline(a.ejecucion)
+    escribir("aws_corrida_pipeline.csv", filas)
     escribir("aws_athena_indicadores.csv", indicadores_athena())
-    escribir("aws_comparacion_local_vs_glue.csv", comparar(descargar_evidencias(bucket, ids_job)))
+    rutas = descargar_evidencias(bucket, ids_job)
+    rutas.update(descargar_contenedor(bucket, ejecucion))
+    escribir("aws_comparacion_local_vs_glue.csv", comparar(rutas))
 
 
 if __name__ == "__main__":
