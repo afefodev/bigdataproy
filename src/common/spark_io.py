@@ -64,3 +64,28 @@ def borrar_ruta(spark: SparkSession, path: str) -> None:
     fs, hpath, _ = _fs_and_path(spark, path)
     if fs.exists(hpath):
         fs.delete(hpath, True)
+
+
+def existe(spark: SparkSession, path: str) -> bool:
+    fs, hpath, _ = _fs_and_path(spark, path)
+    return bool(fs.exists(hpath))
+
+
+def leer_bytes(spark: SparkSession, path: str, max_bytes: int | None = None) -> bytes:
+    """Lee un archivo pequeño (o su inicio) desde disco local, HDFS o S3.
+
+    POR QUÉ: el manifiesto y la cabecera de cada CSV se validan antes de que
+    Spark los lea; con la API FileSystem esa validación funciona igual si la
+    zona cruda está en la laptop o en s3://.
+    """
+    fs, hpath, jvm = _fs_and_path(spark, path)
+    entrada = fs.open(hpath)
+    try:
+        # La copia se hace del lado de Java (commons-io, incluido en Spark):
+        # py4j devuelve el byte[] completo como bytes de Python.
+        if max_bytes:
+            entrada_acotada = jvm.org.apache.commons.io.input.BoundedInputStream(entrada, max_bytes)
+            return bytes(jvm.org.apache.commons.io.IOUtils.toByteArray(entrada_acotada))
+        return bytes(jvm.org.apache.commons.io.IOUtils.toByteArray(entrada))
+    finally:
+        entrada.close()
