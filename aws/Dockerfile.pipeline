@@ -1,0 +1,19 @@
+# Imagen de las etapas de la Fuente 2 (PDF + OCR) y de la analítica, para ECS Fargate.
+# Mismo entorno que el de desarrollo: Python 3.12, Java 17 (Spark 3.5) y Tesseract con español.
+FROM public.ecr.aws/docker/library/python:3.12-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        openjdk-17-jre-headless tesseract-ocr tesseract-ocr-spa procps \
+    && rm -rf /var/lib/apt/lists/*
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt awscli==1.36.23
+COPY src ./src
+COPY analisis ./analisis
+COPY scripts ./scripts
+COPY config ./config
+COPY aws/__init__.py aws/contenedor.py ./aws/
+COPY tablero/__init__.py tablero/generar.py tablero/plantilla.html ./tablero/
+COPY docs/evidencias ./docs/evidencias
+RUN mkdir -p docs/figuras logs datalake
+ENTRYPOINT ["python", "-m", "aws.contenedor"]

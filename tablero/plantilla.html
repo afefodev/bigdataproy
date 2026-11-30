@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrecioJusto · Alertas MPT</title>
+<meta name="description" content="Alertas de órdenes de compra por Acuerdo Marco de la Municipalidad Provincial de Trujillo">
+<style>
+:root {
+  --surface-0: #f4f6f9; --surface-1: #ffffff; --line: #e1e5eb;
+  --text-primary: #191919; --text-secondary: #5f6670;
+  --series-1: #257de0; --series-1-hover: #1b64be;
+  --critical: #dc3c3d; --serious: #f18a59; --neutral: #8a9099; --none: #c9ced6;
+  --accent: #1f4e79; --info-bg: #eaf2fb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface-0: #111214; --surface-1: #191919; --line: #2d3035;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --series-1: #338ced; --series-1-hover: #6aabf1;
+    --neutral: #9aa0a8; --none: #4a4f57; --accent: #84b9f3; --info-bg: #16263a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-0: #111214; --surface-1: #191919; --line: #2d3035;
+  --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --series-1: #338ced; --series-1-hover: #6aabf1;
+  --neutral: #9aa0a8; --none: #4a4f57; --accent: #84b9f3; --info-bg: #16263a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.envoltura { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+header h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+header p { margin: 0; color: var(--text-secondary); }
+.entidad { font-weight: 600; color: var(--accent) !important; }
+.aviso { background: var(--info-bg); border-radius: 10px; padding: 10px 14px; margin: 16px 0; font-size: 0.92rem; }
+.filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 16px 0; }
+.filtros label { display: flex; flex-direction: column; font-size: 0.8rem; color: var(--text-secondary); gap: 4px; }
+select { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface-1); color: var(--text-primary); min-width: 150px; max-width: 100%; }
+.check { flex-direction: row !important; align-items: center; gap: 8px !important; font-size: 0.9rem !important;
+  color: var(--text-primary) !important; padding-bottom: 8px; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.kpi, .tarjeta { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.kpi .t { font-size: 0.8rem; color: var(--text-secondary); }
+.kpi .v { font-size: clamp(1.15rem, 2.2vw, 1.6rem); white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.kpi .s { font-size: 0.78rem; color: var(--text-secondary); }
+.tarjeta { margin-top: 16px; }
+.tarjeta h2 { font-size: 1.05rem; margin: 0 0 4px; }
+.tarjeta .sub { margin: 0 0 12px; color: var(--text-secondary); font-size: 0.86rem; }
+.rejilla { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+.rejilla .tarjeta { margin-top: 0; }
+.tabla-env { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 0.78rem;
+  border-bottom: 1px solid var(--line); padding: 8px 8px; white-space: nowrap; }
+td { border-bottom: 1px solid var(--line); padding: 8px 8px; vertical-align: top; }
+td.orden { white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.fila-orden { cursor: pointer; }
+tr.fila-orden:hover td { background: color-mix(in srgb, var(--series-1) 7%, transparent); }
+tr.detalle td { background: var(--surface-0); }
+.etiqueta { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 0.82rem; }
+.punto { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.c1 { background: var(--critical); } .c2 { background: var(--serious); } .c3 { background: var(--neutral); } .c4 { background: var(--none); }
+.vacio { color: var(--text-secondary); padding: 12px 0; }
+svg text { fill: var(--text-secondary); font-size: 11px; }
+.eje line, .eje path { stroke: var(--line); }
+.barra { fill: var(--series-1); }
+.barra:hover, .barra.activa { fill: var(--series-1-hover); }
+.tooltip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.82rem;
+  box-shadow: 0 4px 14px rgba(0,0,0,.12); opacity: 0; transition: opacity .1s; z-index: 10; }
+.clases .fila { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; row-gap: 4px; align-items: center; margin: 12px 0; }
+.clases .fila .etiqueta { grid-column: 1 / -1; }
+.clases .pista { height: 14px; background: var(--surface-0); border-radius: 4px; overflow: hidden; }
+.clases .relleno { height: 100%; border-radius: 0 4px 4px 0; min-width: 3px; }
+.clases .num { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 0.9rem; }
+details summary { cursor: pointer; color: var(--accent); font-size: 0.86rem; margin-top: 8px; }
+footer { margin-top: 28px; color: var(--text-secondary); font-size: 0.8rem; }
+footer a { color: var(--accent); }
+@media (max-width: 820px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .rejilla { grid-template-columns: 1fr; }
+  .ocultable { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="envoltura">
+  <header>
+    <h1>PrecioJusto · Alertas de compras por Acuerdo Marco</h1>
+    <p class="entidad">Municipalidad Provincial de Trujillo · Subgerencia de Abastecimiento</p>
+    <p id="fuente"></p>
+  </header>
+  <div class="aviso">Las alertas son señales para revisar el expediente antes de formalizar o pagar, no pruebas de irregularidad.
+    Haz clic en una orden con alerta de precio para ver qué ítem la dispara.</div>
+
+  <div class="filtros">
+    <label>Año <select id="f-anio"></select></label>
+    <label>Catálogo (Acuerdo Marco) <select id="f-cat"></select></label>
+    <label class="check"><input type="checkbox" id="f-info" checked> Incluir alertas informativas</label>
+  </div>
+
+  <section class="kpis" aria-label="Indicadores">
+    <div class="kpi"><div class="t">Órdenes</div><div class="v" id="k-ordenes"></div><div class="s" id="k-periodo"></div></div>
+    <div class="kpi"><div class="t">Monto comprado</div><div class="v" id="k-monto"></div><div class="s">con IGV</div></div>
+    <div class="kpi"><div class="t"><span class="etiqueta"><span class="punto c1"></span>Alertas de precio unitario</span></div>
+      <div class="v" id="k-precio"></div><div class="s">órdenes con un ítem a ≥ 2 veces su referencia</div></div>
+    <div class="kpi"><div class="t"><span class="etiqueta"><span class="punto c2"></span>Montos atípicos a revisar</span></div>
+      <div class="v" id="k-monto-at"></div><div class="s">monto sobre el percentil 99,9 sin precio que lo explique</div></div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Órdenes a revisar</h2>
+    <p class="sub">Clasificación del modelo revisado: etapa 1, monto frente a su catálogo; etapa 2, precio de cada ítem frente a compras previas.</p>
+    <div class="tabla-env"><table>
+      <thead><tr><th>Clasificación</th><th>Orden</th><th>Fecha</th><th class="ocultable">Catálogo</th>
+        <th class="n">Monto (S/)</th><th class="n ocultable">Veces la mediana</th><th class="n">Ítems con alerta</th></tr></thead>
+      <tbody id="t-revisar"></tbody>
+    </table></div>
+  </section>
+
+  <div class="rejilla">
+    <section class="tarjeta">
+      <h2>Compras de la MPT por mes</h2>
+      <p class="sub">Monto mensual en soles, según los filtros.</p>
+      <div id="g-mes"></div>
+      <details><summary>Ver como tabla</summary><div class="tabla-env"><table>
+        <thead><tr><th>Mes</th><th class="n">Órdenes</th><th class="n">Monto (S/)</th></tr></thead>
+        <tbody id="t-mes"></tbody></table></div></details>
+    </section>
+    <section class="tarjeta">
+      <h2>Órdenes por clasificación</h2>
+      <p class="sub">Casi todas las órdenes quedan sin alerta: la Subgerencia revisa pocas y claras.</p>
+      <div class="clases" id="g-clases"></div>
+    </section>
+  </div>
+
+  <section class="tarjeta">
+    <h2>Línea base: la situación de la MPT antes de la herramienta</h2>
+    <div class="tabla-env"><table><thead><tr><th>Indicador</th><th class="n">Valor</th><th class="ocultable">Fuente</th></tr></thead>
+      <tbody id="t-linea"></tbody></table></div>
+  </section>
+
+  <footer>
+    <p id="pie"></p>
+    <p>Fuentes: órdenes de compra por catálogos electrónicos de Perú Compras (datosabiertos.gob.pe) y el PDF de cada orden de la MPT.
+      Pipeline en AWS: S3, Glue, ECS Fargate, Step Functions y Athena; esta página la regenera el pipeline cada mes.
+      Proyecto PrecioJusto, Big Data y Analítica de Datos, UPAO 2026-20 ·
+      <a href="https://github.com/afefodev/bigdataproy">código fuente</a></p>
+  </footer>
+</div>
+<div class="tooltip" id="tip" role="tooltip"></div>
+
+<script>
+const DATOS = /*__DATOS__*/null;
+const CLASES = [
+  ["1. Alerta de precio unitario", "c1", "Alerta de precio unitario", "var(--critical)"],
+  ["2. Monto atípico sin precio que lo explique (revisar)", "c2", "Monto atípico a revisar", "var(--serious)"],
+  ["3. Monto alto explicado por cantidad (informativo)", "c3", "Monto alto por cantidad (informativo)", "var(--neutral)"],
+  ["4. Sin alerta", "c4", "Sin alerta", "var(--none)"],
+];
+const claseDe = c => CLASES.find(k => k[0] === c) || CLASES[3];
+const fmtSoles = x => x == null ? "—" : x.toLocaleString("es-PE", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const fmtEnt = x => x.toLocaleString("es-PE");
+const fmtFecha = s => s.split("-").reverse().join("/");
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+const selAnio = document.getElementById("f-anio"), selCat = document.getElementById("f-cat"),
+      chkInfo = document.getElementById("f-info"), tip = document.getElementById("tip");
+
+function poblarFiltros() {
+  const anios = [...new Set(DATOS.ordenes.map(o => o.anio))].sort();
+  selAnio.innerHTML = '<option value="">Todos</option>' + anios.map(a => `<option>${a}</option>`).join("");
+  const cats = [...new Set(DATOS.ordenes.map(o => o.acuerdo_marco))].sort();
+  selCat.innerHTML = '<option value="">Todos</option>' + cats.map(c => `<option>${esc(c)}</option>`).join("");
+}
+
+function filtradas() {
+  return DATOS.ordenes.filter(o => (!selAnio.value || String(o.anio) === selAnio.value) &&
+                                   (!selCat.value || o.acuerdo_marco === selCat.value));
+}
+
+function mostrarTip(ev, html) {
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const r = tip.getBoundingClientRect();
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const ocultarTip = () => { tip.style.opacity = 0; };
+
+function kpis(f) {
+  document.getElementById("k-ordenes").textContent = fmtEnt(f.length);
+  document.getElementById("k-monto").textContent = "S/ " + fmtSoles(f.reduce((s, o) => s + o.total_double, 0));
+  document.getElementById("k-precio").textContent = f.filter(o => o.clasificacion_v2.startsWith("1.")).length;
+  document.getElementById("k-monto-at").textContent = f.filter(o => o.clasificacion_v2.startsWith("2.")).length;
+  const fechas = f.map(o => o.fecha_formalizacion_dia).sort();
+  document.getElementById("k-periodo").textContent = f.length ? `${fmtFecha(fechas[0])} a ${fmtFecha(fechas.at(-1))}` : "";
+}
+
+function tablaRevisar(f) {
+  const ver = chkInfo.checked ? ["1.", "2.", "3."] : ["1.", "2."];
+  const filas = f.filter(o => ver.includes(o.clasificacion_v2.slice(0, 2)))
+                 .sort((a, b) => a.clasificacion_v2.localeCompare(b.clasificacion_v2) || b.total_double - a.total_double);
+  const tb = document.getElementById("t-revisar");
+  if (!filas.length) { tb.innerHTML = '<tr><td colspan="7" class="vacio">No hay órdenes con alerta para los filtros elegidos.</td></tr>'; return; }
+  tb.innerHTML = filas.map(o => {
+    const k = claseDe(o.clasificacion_v2);
+    return `<tr class="fila-orden" data-orden="${esc(o.orden_electronica)}">
+      <td><span class="etiqueta"><span class="punto ${k[1]}"></span>${k[2]}</span></td>
+      <td class="orden">${esc(o.orden_electronica)}</td><td class="orden">${fmtFecha(o.fecha_formalizacion_dia)}</td>
+      <td class="ocultable">${esc(o.acuerdo_marco)}</td><td class="n">${fmtSoles(o.total_double)}</td>
+      <td class="n ocultable">${o.veces_mediana == null ? "—" : o.veces_mediana.toFixed(1) + " ×"}</td>
+      <td class="n">${o.items_alerta_precio}</td></tr>`;
+  }).join("");
+  tb.querySelectorAll("tr.fila-orden").forEach(tr => tr.addEventListener("click", () => detalle(tr)));
+}
+
+function detalle(tr) {
+  const sig = tr.nextElementSibling;
+  if (sig && sig.classList.contains("detalle")) { sig.remove(); return; }
+  const it = DATOS.items.filter(i => i.orden_electronica === tr.dataset.orden);
+  const o = DATOS.ordenes.find(x => x.orden_electronica === tr.dataset.orden);
+  let html;
+  if (it.length) {
+    html = `<div class="tabla-env"><table><thead><tr><th>Producto</th><th class="n">Cantidad</th>
+      <th class="n">Precio unitario sin IGV</th><th class="n">Referencia MPT</th><th class="n">Referencia nacional</th>
+      <th class="n">Veces la referencia</th></tr></thead><tbody>` +
+      it.map(i => `<tr><td>${esc(i.descripcion)}</td><td class="n">${fmtEnt(i.cantidad)}</td>
+        <td class="n">S/ ${fmtSoles(i.precio_unitario_sin_igv)}</td>
+        <td class="n">${i.ref_mpt == null ? "—" : "S/ " + fmtSoles(i.ref_mpt) + ` (${i.n_ref_mpt} compras)`}</td>
+        <td class="n">${i.ref_nac == null ? "—" : "S/ " + fmtSoles(i.ref_nac)}</td>
+        <td class="n"><strong>${i.razon.toFixed(2)} ×</strong></td></tr>`).join("") + "</tbody></table></div>";
+  } else {
+    html = `<p style="margin:0">Monto ${o.veces_mediana.toFixed(1)} veces la mediana de su catálogo, en ${o.n_items} ítem(s).
+      ${o.indice_precio == null ? "Ningún ítem tiene precio de referencia para explicarlo: revisar el expediente."
+        : `Índice de precio ${o.indice_precio.toFixed(2)} (1 = precio de referencia): el monto lo explica la cantidad comprada.`}</p>`;
+  }
+  tr.insertAdjacentHTML("afterend", `<tr class="detalle"><td colspan="7">${html}</td></tr>`);
+}
+
+function graficoMes(f) {
+  const porMes = new Map();
+  for (const o of f) {
+    const k = o.fecha_formalizacion_dia.slice(0, 7);
+    const v = porMes.get(k) || {ordenes: 0, monto: 0};
+    v.ordenes++; v.monto += o.total_double; porMes.set(k, v);
+  }
+  // Meses sin compras cuentan como cero: el eje es continuo.
+  const claves = [...porMes.keys()].sort();
+  const serie = [];
+  if (claves.length) {
+    let [a, m] = claves[0].split("-").map(Number);
+    const [af, mf] = claves.at(-1).split("-").map(Number);
+    while (a < af || (a === af && m <= mf)) {
+      const k = `${a}-${String(m).padStart(2, "0")}`;
+      serie.push({k, a, m, ...(porMes.get(k) || {ordenes: 0, monto: 0})});
+      if (++m > 12) { m = 1; a++; }
+    }
+  }
+  document.getElementById("t-mes").innerHTML = serie.map(s =>
+    `<tr><td>${MESES[s.m - 1]} ${s.a}</td><td class="n">${s.ordenes}</td><td class="n">${fmtSoles(s.monto)}</td></tr>`).join("");
+  const cont = document.getElementById("g-mes");
+  if (!serie.length) { cont.innerHTML = '<p class="vacio">Sin datos.</p>'; return; }
+  const W = Math.max(cont.clientWidth, 300), H = 240, ml = 54, mr = 8, mt = 10, mb = 26;
+  const max = Math.max(...serie.map(s => s.monto)) || 1;
+  const paso = Math.pow(10, Math.floor(Math.log10(max)));
+  const tope = Math.ceil(max / paso) * paso;
+  const bw = (W - ml - mr) / serie.length, y = v => mt + (H - mt - mb) * (1 - v / tope);
+  const gap = Math.min(2, bw * 0.2);
+  let svg = `<svg width="${W}" height="${H}" role="img" aria-label="Monto mensual de compras de la MPT">`;
+  for (let i = 0; i <= 4; i++) {
+    const v = tope * i / 4, yy = y(v);
+    svg += `<line x1="${ml}" x2="${W - mr}" y1="${yy}" y2="${yy}" stroke="var(--line)" />
+      <text x="${ml - 6}" y="${yy + 4}" text-anchor="end">${v >= 1e6 ? (v / 1e6).toLocaleString("es-PE") + " M" : (v / 1e3).toLocaleString("es-PE") + " mil"}</text>`;
+  }
+  serie.forEach((s, i) => {
+    const x = ml + i * bw, h = H - mb - y(s.monto);
+    if (s.monto > 0) {
+      const r = Math.min(4, (bw - gap) / 2, h);
+      const x0 = x + gap / 2, w = bw - gap, y0 = y(s.monto), yb = H - mb;
+      svg += `<path class="barra" d="M${x0},${yb} V${y0 + r} Q${x0},${y0} ${x0 + r},${y0} H${x0 + w - r} Q${x0 + w},${y0} ${x0 + w},${y0 + r} V${yb} Z"/>`;
+    }
+    svg += `<rect x="${x}" y="${mt}" width="${bw}" height="${H - mt - mb}" fill="transparent" data-i="${i}" class="zona"/>`;
+    if (s.m === 1 || i === 0) svg += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${s.a}</text>`;
+  });
+  cont.innerHTML = svg + "</svg>";
+  const barras = cont.querySelectorAll(".barra");
+  cont.querySelectorAll(".zona").forEach(z => {
+    const s = serie[+z.dataset.i];
+    z.addEventListener("mousemove", ev => mostrarTip(ev,
+      `<strong>${MESES[s.m - 1]} ${s.a}</strong><br>S/ ${fmtSoles(s.monto)}<br>${s.ordenes} órdenes`));
+    z.addEventListener("mouseleave", ocultarTip);
+  });
+}
+
+function graficoClases(f) {
+  const cuenta = CLASES.map(k => ({k, n: f.filter(o => o.clasificacion_v2 === k[0]).length}));
+  const max = Math.max(...cuenta.map(c => c.n)) || 1;
+  // Raíz cuadrada para que las clases pequeñas (pocas órdenes) sigan visibles; la cifra va escrita al lado.
+  document.getElementById("g-clases").innerHTML = cuenta.map(c => `<div class="fila">
+      <span class="etiqueta"><span class="punto ${c.k[1]}"></span>${c.k[2]}</span>
+      <div class="pista"><div class="relleno" style="width:${c.n ? Math.max(2, 100 * Math.sqrt(c.n / max)) : 0}%;background:${c.k[3]}"></div></div>
+      <span class="num">${fmtEnt(c.n)}</span></div>`).join("") +
+    '<p class="sub" style="margin-top:6px">Largo de barra en escala de raíz cuadrada; la cifra es exacta.</p>';
+}
+
+function lineaBase() {
+  document.getElementById("t-linea").innerHTML = DATOS.linea_base.map(l =>
+    `<tr><td>${esc(l.indicador)}</td><td class="n">${esc(l.valor)}</td><td class="ocultable">${esc(l.tabla_consumo)}</td></tr>`).join("");
+}
+
+function render() {
+  const f = filtradas();
+  kpis(f); tablaRevisar(f); graficoMes(f); graficoClases(f);
+}
+
+document.getElementById("fuente").textContent =
+  `Órdenes de compra por catálogos electrónicos (Perú Compras) y el PDF de cada orden. Datos hasta el ${fmtFecha(DATOS.corte)}.`;
+document.getElementById("pie").textContent = `Página generada por el pipeline el ${DATOS.generado_utc}.`;
+poblarFiltros(); lineaBase(); render();
+[selAnio, selCat, chkInfo].forEach(e => e.addEventListener("change", render));
+let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => graficoMes(filtradas()), 150); });
+</script>
+</body>
+</html>

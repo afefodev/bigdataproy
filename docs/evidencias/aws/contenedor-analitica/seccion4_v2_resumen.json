@@ -1,0 +1,13 @@
+{
+  "items_mpt": 5361,
+  "items_con_ref_mpt": 2328,
+  "items_con_ref_nac": 45,
+  "items_con_alguna_ref": 2370,
+  "items_alerta_precio": 12,
+  "ordenes_alerta_precio": 8,
+  "umbral_regla_fija_soles": 2508253.47,
+  "umbral_z_presupuesto_r3": 3.21,
+  "cobertura_ref_precio_items_inyectados_pct": 45.6,
+  "muestra_etiquetado": 44,
+  "muestra_prioritarias": 24
+}

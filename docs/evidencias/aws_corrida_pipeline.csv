@@ -1,0 +1,9 @@
+etapa,servicio,estado,inicio_utc,segundos,costo_estimado_usd
+1 Ingesta Fuente 1 (Glue),AWS Glue 5.0 (2 x G.1X),SUCCEEDED,2026-11-29T22:38:25,53,0.0147
+2 Limpieza y calidad (Glue),AWS Glue 5.0 (2 x G.1X),SUCCEEDED,2026-11-29T22:39:27,158,0.0386
+"3 Fuente 2: PDF, OCR e integracion (Fargate)","ECS Fargate (2 vCPU, 12 GB)",SUCCEEDED,2026-11-29T22:42:38,1303,0.0494
+4 Capa de consumo (Glue),AWS Glue 5.0 (2 x G.1X),SUCCEEDED,2026-11-29T23:04:21,152,0.0372
+5 Analitica y tablero (Fargate),"ECS Fargate (2 vCPU, 12 GB)",SUCCEEDED,2026-11-29T23:08:11,178,0.0068
+Modelo Spark MLlib (Glue),AWS Glue 5.0 (2 x G.1X),SUCCEEDED,2026-11-29T23:11:09,202,0.0494
+6 Crawler de consumo (Glue Data Catalog),Glue crawler,COMPLETED,2026-11-29T23:11:09,67,0.0169
+TOTAL (Step Functions),corrida-20261130T033824Z,SUCCEEDED,2026-11-29T22:38:25,2203,0.213
