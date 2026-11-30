@@ -1,0 +1,7 @@
+paso,tipo,estado,inicio_utc,segundos,dpu,costo_estimado_usd
+preciojusto-ingesta-f1,"job Spark (Glue 5.0, 2 x G.1X)",SUCCEEDED,2026-11-29T21:40:59,55,2.0,0.0147
+preciojusto-limpieza-f1,"job Spark (Glue 5.0, 2 x G.1X)",SUCCEEDED,2026-11-29T21:42:34,130,2.0,0.0318
+preciojusto-consumo,"job Spark (Glue 5.0, 2 x G.1X)",SUCCEEDED,2026-11-29T21:45:18,121,2.0,0.0296
+preciojusto-consumo (crawler),crawler (Glue Data Catalog),SUCCEEDED,2026-11-29T21:47:58,51,0.0385 DPU-hora,0.0169
+preciojusto-modelo-mllib,"job Spark (Glue 5.0, 2 x G.1X)",SUCCEEDED,2026-11-29T21:50:59,190,2.0,0.0464
+TOTAL,"flujo preciojusto-mensual, corrida wr_21ae3c90d4d1698a3ddbaa9e60ba963b39702fa8594707ce3053f0e4a54b746b",COMPLETED,2026-11-29T21:40:24,834,,0.1394

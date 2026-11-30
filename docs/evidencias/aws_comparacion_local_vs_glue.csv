@@ -1,0 +1,29 @@
+etapa,metrica,local,glue,coincide,nota
+limpieza,archivos,57,57,True,
+limpieza,registros_leidos,511782,511782,True,
+limpieza,registros_validos,511782,511782,True,
+limpieza,registros_cuarentena,0,0,True,
+limpieza,cuadra,True,True,True,
+limpieza,segundos,16.16,95.35,n/a,depende del entorno; no se compara
+consumo,ordenes_nacional,511782,511782,True,
+consumo,ordenes_mpt,1231,1231,True,
+consumo,registros_persona_natural,77735,77735,True,
+consumo,ruc_pn_distintos,865,865,True,
+consumo,seudonimos_distintos,865,865,True,
+consumo,colisiones,0,0,True,
+consumo,pn_en_claro,0,0,True,
+consumo,items_orden_mpt,5361,5361,True,
+consumo,ordenes_mpt_integradas,1231,1231,True,
+modelo MLlib,ordenes_entrenamiento,447556,447556,True,
+modelo MLlib,ordenes_prueba,63705,63705,True,
+modelo MLlib,umbral_residuo_log10,1.9204,1.9205,True,diferencia 0.0001 (redondeo de coma flotante)
+modelo MLlib,mpt_2026_ordenes,212,212,True,
+modelo MLlib,mpt_2026_alertas,0,0,True,
+modelo MLlib,spark_master,local[*],Glue (YARN),n/a,depende del entorno; no se compara
+modelo MLlib,segundos_entrenamiento,22.0,99.4,n/a,depende del entorno; no se compara
+modelo MLlib,gbt_rmse (Entrenamiento (2022-2025)),0.6144,0.6144,True,
+modelo MLlib,gbt_mae (Entrenamiento (2022-2025)),0.4793,0.4793,True,
+modelo MLlib,gbt_r2 (Entrenamiento (2022-2025)),0.2543,0.2543,True,
+modelo MLlib,gbt_rmse (Prueba (2026)),0.6196,0.6196,True,
+modelo MLlib,gbt_mae (Prueba (2026)),0.4773,0.4773,True,
+modelo MLlib,gbt_r2 (Prueba (2026)),0.163,0.1631,True,diferencia 0.0001 (redondeo de coma flotante)

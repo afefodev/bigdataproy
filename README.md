@@ -2,7 +2,8 @@
 
 Alerta temprana de órdenes de compra atípicas por Acuerdos Marco para la
 **Municipalidad Provincial de Trujillo (MPT)**, Subgerencia de Abastecimiento.
-Curso Big Data y Analítica de Datos — UPAO, 2026-20. Ruta A (on-premise).
+Curso Big Data y Analítica de Datos — UPAO, 2026-20. Desarrollo en la Ruta A (Spark local) y
+producción en AWS (Ruta B: S3, Glue, Athena), con el mismo código (sección 8).
 
 Este repositorio contiene el pipeline completo: ingesta, limpieza, calidad,
 extracción de PDF (con OCR), integración de fuentes, capa de consumo con
@@ -96,11 +97,14 @@ corrida completa está en `docs/evidencias/corrida_completa.log`.
 ```
 config/
   config.example.yaml           rutas (base_path local | hdfs:// | s3a://), Spark, fuentes
+  config.aws.yaml               la misma configuración para AWS Glue (base_path en S3)
   reglas_calidad_ordenes.yaml   reglas de calidad declarativas (3.4)
   integracion.yaml              ventana de días y familias para la integración
   schemas/ordenes_compra.v1.json  contrato de esquema versionado de la zona procesada
 src/
   ingesta/  limpieza/  calidad/  pdf/  integracion/  seguridad/  consumo/  common/
+aws/
+  desplegar.sh  glue_job.py  validar_produccion.py   despliegue y evidencias en AWS (sección 8)
 scripts/
   run_pipeline.py  benchmark_optimizacion.py  escalabilidad.py  check_env.py
 analisis/
@@ -134,5 +138,35 @@ extraen. No subir `datalake/` ni `.env` a ningún repositorio.
 .venv/bin/python -m scripts.figura_arquitectura    # Figura 2.1
 ```
 
-La reproducción desde un clon limpio (sección 3.9) siguió exactamente los pasos de las secciones 3 y 4 de
-este README; su registro está en `docs/evidencias/reproduccion_clon_limpio.log`.
+Para comparar una reproducción desde un clon limpio con las evidencias versionadas:
+`.venv/bin/python -m tests.comparar_reproduccion`.
+
+## 8. Producción en AWS (Ruta B)
+
+El mismo código corre en AWS Glue 5.0 (Spark 3.5) sobre un data lake en S3. Solo cambian
+`base_path` (`s3://...`) y `spark.master` (vacío: Glue entrega el clúster), en
+`config/config.aws.yaml`. `aws/glue_job.py` es el punto de entrada único: baja el paquete del
+repositorio desde S3, toma la sal de Secrets Manager y llama al `main()` de cada etapa.
+
+```bash
+# Requisitos: AWS CLI v2 con un perfil configurado (aquí "bigdata") y .env con PRECIOJUSTO_SALT
+AWS_PROFILE=bigdata ./aws/desplegar.sh                                   # crea o actualiza todo (idempotente)
+AWS_PROFILE=bigdata aws glue start-workflow-run --name preciojusto-mensual  # corrida completa (≈ 14 min)
+AWS_PROFILE=bigdata .venv/bin/python -m aws.validar_produccion          # evidencias docs/evidencias/aws_*
+```
+
+| Recurso | Nombre | Para qué |
+|---|---|---|
+| S3 | `preciojusto-datalake-<cuenta>` | Zonas raw (solo CSV públicos), processed, cuarentena y consumo; privado, cifrado SSE-S3 |
+| Secrets Manager | `preciojusto/sal-seudonimizacion` | Sal HMAC de la seudonimización (sale de `.env`, nunca se imprime) |
+| IAM | `PreciojustoGlueRole` | Rol de los jobs: solo su bucket y su secreto |
+| Glue (4 jobs) | `preciojusto-ingesta-f1`, `-limpieza-f1`, `-consumo`, `-modelo-mllib` | Etapas del pipeline y modelo Spark MLlib |
+| Glue Data Catalog | base `preciojusto`, crawler `preciojusto-consumo` | Tablas de la zona de consumo para Athena |
+| Athena | grupo `preciojusto` | SQL sobre consumo; tope de 1 GB escaneado por consulta |
+| Glue workflow | `preciojusto-mensual` | Día 10 de cada mes, 06:00 de Lima; cada etapa arranca si la anterior terminó bien |
+
+Los PDF (Fuente 2) contienen nombres, DNI y teléfonos: **no se suben**. Su extracción (pdfplumber y
+Tesseract) e integración corren en el equipo local y solo se suben las tablas resultantes.
+
+Para pausar la ejecución mensual: `aws glue stop-trigger --name pj-01-mensual`. Costo medido de una corrida
+completa: ≈ US$ 0,14 (`docs/evidencias/aws_corrida_glue.csv`).

@@ -1,8 +1,10 @@
-"""Diagrama de arquitectura (Figura 2.1): Ruta B, nube (AWS).
+"""Diagrama de arquitectura (Figura 2.1): producción en AWS (Ruta B), tal como
+quedó desplegada con aws/desplegar.sh (sección 3.9).
 
 Capas de arriba hacia abajo; a la derecha de cada flecha, el contrato que la
 capa siguiente espera. El código de src/ es el mismo que corre en el entorno de
 desarrollo: solo cambian base_path (s3://...) y el motor que lo ejecuta (Glue).
+Lo que corre en el equipo local (PDF y OCR) se indica como tal.
 
 Uso: .venv/bin/python -m scripts.figura_arquitectura
 """
@@ -56,12 +58,12 @@ def main() -> None:
     ax.set_xlim(0, W)
     ax.set_ylim(0, H)
     ax.axis("off")
-    ax.text(0.05, H - 0.12, "Ruta B · AWS, región us-east-1 · servicios administrados, sin clúster que mantener",
+    ax.text(0.05, H - 0.12, "Producción en AWS (Ruta B), región us-east-1 · servicios administrados, sin clúster que mantener",
             fontsize=6.8, color=TINTA, fontweight="bold", va="top")
     ax.text(0.05, H - 0.31, "El código de src/ es el mismo del entorno de desarrollo: en la nube cambian base_path "
-            "(s3://preciojusto-datalake/) y el motor (AWS Glue)", fontsize=6.0, color=TINTA_2, va="top")
-    ax.text(0.05, H - 0.48, "Orquestación: EventBridge (cada mes) → Step Functions ejecuta las etapas en orden y se "
-            "detiene en el primer error", fontsize=6.0, color=TINTA_2, va="top")
+            "(s3://preciojusto-datalake-<cuenta>/) y el motor (AWS Glue 5.0, Spark 3.5)", fontsize=6.0, color=TINTA_2, va="top")
+    ax.text(0.05, H - 0.48, "Orquestación: flujo de trabajo de Glue «preciojusto-mensual» (día 10 de cada mes); cada etapa "
+            "arranca solo si la anterior terminó bien", fontsize=6.0, color=TINTA_2, va="top")
     ax.text(XC, H - 0.7, "Contrato con la capa siguiente", fontsize=6.2, color=CONTRATO, fontweight="bold")
 
     fila(ax, 0, "1. Fuentes", [
@@ -70,32 +72,34 @@ def main() -> None:
         ("Fuente 2b · PDF (texto)", "Órdenes de SISCATÁLOGO\n1 231 MPT + 500 nacionales", "fuente")],
         "HTTPS; lista oficial de recursos del portal;\nregla de selección declarada en config.yaml")
     fila(ax, 1, "2. Ingesta", [
-        ("AWS Glue · trabajo Python shell (src/ingesta/)", "Descarga a temporal y renombra (atómica) · reintentos\n"
-         "Idempotente: si la huella SHA-256 coincide, omite el archivo", "ingesta")],
+        ("AWS Glue · job preciojusto-ingesta-f1 (src/ingesta/)", "Descarga a temporal y renombra (atómica) · "
+         "reintentos · sube a S3 solo lo nuevo\nIdempotente: el manifiesto (SHA-256) decide qué meses faltan", "ingesta")],
         "_manifiesto.csv por fuente: URL, bytes,\nSHA-256, filas, codificación y fecha")
     fila(ax, 2, "3. Zona cruda", [
-        ("Amazon S3 · raw/<fuente>/anio=AAAA/mes=MM/", "Archivos sin modificar (≈ 0,43 GB) · versionado y bloqueo de "
-         "acceso público\nCifrado SSE-KMS · solo el rol de ingesta escribe", "zona")],
+        ("Amazon S3 · raw/ordenes_compra/anio=AAAA/mes=MM/", "CSV sin modificar (0,26 GB) · acceso público "
+         "bloqueado · cifrado SSE-S3\nLos PDF (con DNI y teléfonos) no se suben: se procesan en el equipo local",
+         "zona")],
         "Cabecera de 19 columnas verificada en\ncada archivo; todo se lee como texto")
-    fila(ax, 3, "4. Procesa-\nmiento\n(AWS Glue)", [
-        ("Limpieza y calidad", "src/limpieza y\nsrc/calidad\n17 reglas en YAML", "proc"),
-        ("Extracción PDF", "pdfplumber (ítems)\nAmazon Textract\n(páginas escaneadas)", "proc"),
-        ("Integración", "src/integracion\nclave exacta:\norden_electronica", "proc"),
+    fila(ax, 3, "4. Procesa-\nmiento", [
+        ("Limpieza y calidad", "job Glue (src/limpieza\ny src/calidad)\n17 reglas en YAML", "proc"),
+        ("Extracción PDF", "pdfplumber y Tesseract\n(equipo local);\nsube solo las tablas", "proc"),
+        ("Integración", "src/integracion (local)\nclave exacta:\norden_electronica", "proc"),
         ("S3 · cuarentena/", "rechazos con la\nlista de reglas\nincumplidas", "cuar")],
-        "Parquet Snappy, particiones anio=/mes=;\nesquema v1 (39 columnas) registrado en\nel Glue Data Catalog")
+        "Parquet Snappy, particiones anio=/mes=;\nesquema v1 (39 columnas) versionado\njunto a los datos")
     fila(ax, 4, "5. Zona\nprocesada", [
-        ("Amazon S3 · processed/ + AWS Glue Data Catalog", "ordenes_compra/v1 (43,6 MB, 6 veces menos que el CSV) · "
-         "items_orden_mpt\nordenes_pdf_cabecera · resoluciones_mpt · ordenes_mpt_integradas", "zona")],
-        "RUC de persona natural → HMAC-SHA256\n(clave en Secrets Manager); el trabajo\nfalla si "
+        ("Amazon S3 · processed/", "ordenes_compra/v1 (42,8 MB, escrito por Glue) · items_orden_mpt\n"
+         "ordenes_mpt_integradas · resoluciones_mpt_resumen (subidas desde el entorno local)", "zona")],
+        "RUC de persona natural → HMAC-SHA256\n(sal en Secrets Manager); el job\nfalla si "
         "encuentra un dato personal")
     fila(ax, 5, "6. Consumo", [
-        ("Amazon S3 · consumo/ (src/consumo, src/seguridad)", "ordenes_nacional · ordenes_mpt · items_orden_mpt\n"
-         "ordenes_mpt_integradas · items_muestra_nacional", "cons")],
+        ("Amazon S3 · consumo/ + Glue Data Catalog (crawler)", "job preciojusto-consumo · 6 tablas: ordenes_nacional · ordenes_mpt · items_orden_mpt\n"
+         "ordenes_mpt_integradas · resoluciones_mpt_resumen · items_muestra_nacional",
+         "cons")],
         "Solo lectura; nombres de tabla estables;\nla única zona sin datos personales")
     y = fila(ax, 6, "7. Análisis\ny uso", [
-        ("Amazon Athena", "SQL sobre el Parquet\nde consumo (pago por\ndato escaneado)", "uso"),
-        ("Modelo de alerta", "Glue + Spark MLlib\nEtapa 1: monto (P99,9)\nEtapa 2: precio unitario", "uso"),
-        ("Tablero de alertas", "Streamlit en App Runner\nconsulta Athena\n(semana 12)", "uso", True)])
+        ("Amazon Athena", "grupo preciojusto\ntope de 1 GB por\nconsulta", "uso"),
+        ("Modelo (Spark MLlib)", "job Glue: GBTRegressor\nmonto esperado y\nresiduo (sección 4.3)", "uso"),
+        ("Tablero de alertas", "Streamlit sobre\nAthena (previsto,\nno desplegado)", "uso", True)])
     ax.text(XC, y + ALTO / 2, "Usuario: Subgerencia de\nAbastecimiento de la MPT", ha="left", va="center",
             fontsize=6.0, color=TINTA, fontweight="bold", linespacing=1.2)
 
@@ -105,9 +109,9 @@ def main() -> None:
     ax.text(0.15, yt + 0.78, "Transversal: seguridad, operación y costo", fontsize=6.6, fontweight="bold", color=TINTA,
             va="top")
     ax.text(0.15, yt + 0.6,
-            "IAM: un rol por etapa con mínimo privilegio por prefijo de S3 (raw, cuarentena, processed, consumo)\n"
-            "Secrets Manager: clave HMAC · CloudWatch Logs: un registro por corrida · AWS Budgets: alertas en US\\$ 5 y US\\$ 15\n"
-            "Reglas (config/reglas_calidad_ordenes.yaml), esquema (config/schemas/) y config.yaml versionados en Git\n"
+            "IAM: rol PreciojustoGlueRole limitado a su bucket y a su secreto · Secrets Manager: sal HMAC · CloudWatch Logs por corrida\n"
+            "Costo: presupuesto mensual de US\\$ 5 en la cuenta · etiqueta Proyecto=PrecioJusto · resultados de Athena y temporales con vencimiento\n"
+            "Despliegue reproducible con aws/desplegar.sh (idempotente); reglas, esquema y config.aws.yaml versionados en Git\n"
             "Entorno de desarrollo: el mismo código en Spark local[*] (mediciones de 3.6 y 3.7)",
             fontsize=5.9, color=TINTA_2, va="top", linespacing=1.35)
     fig.savefig(REPO_ROOT / "docs" / "figuras" / "fig_arquitectura.png")
